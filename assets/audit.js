@@ -210,9 +210,9 @@ export function auditInventory(table, mapping, options = {}) {
   const missingTitle = parsed.filter((r) => !r.title).map((r) => r.row);
   const missingCount = parsed.filter((r) => r.count.value == null && r.count.flag !== 'range').map((r) => r.row);
   const missingCategory = parsed.filter((r) => mapping.category >= 0 && !r.category).map((r) => r.row);
-  if (missingTitle.length) add('high', '제목이 빈 행', `${missingTitle.length}행 — 축별 합계에서 빠지므로 제목을 채워야 합니다.`, missingTitle.slice(0, 20));
-  if (missingCount.length) add('med', '수량을 읽지 못한 행', `${missingCount.length}행 — 빈칸·「-」·글자 표기. 합계 대조에서 제외됩니다.`, missingCount.slice(0, 20));
-  if (missingCategory.length) add('low', '분류가 빈 행', `${missingCategory.length}행 — 축별 분포의 「미분류」로 셉니다.`, missingCategory.slice(0, 20));
+  if (missingTitle.length) add('high', '제목이 빈 행', `${missingTitle.length}개 행 — 제목이 없으면 축별 합계에서 빠집니다.`, missingTitle.slice(0, 20));
+  if (missingCount.length) add('med', '수량을 읽지 못한 행', `${missingCount.length}개 행 — 빈칸·「-」·글자 표기. 합계 대조에서 제외됩니다.`, missingCount.slice(0, 20));
+  if (missingCategory.length) add('low', '분류가 빈 행', `${missingCategory.length}개 행 — 축별 분포의 「미분류」로 셉니다.`, missingCategory.slice(0, 20));
 
   /* 2. 중복 */
   const byId = new Map();
@@ -224,19 +224,19 @@ export function auditInventory(table, mapping, options = {}) {
   });
   const dupIds = [...byId.values()].filter((g) => g.length > 1);
   if (dupIds.length) {
-    add('high', '식별번호 중복', `${dupIds.length}개 번호가 두 번 이상 나옵니다 — 같은 계열을 두 번 세었는지 확인하세요.`,
+    add('high', '식별번호 중복', `번호 ${dupIds.length}개가 두 번 이상 나옵니다 — 같은 계열을 두 번 세었는지 확인하세요.`,
       dupIds.flatMap((g) => g.map((r) => r.row)).slice(0, 20));
   }
   const byTitle = new Map();
   parsed.forEach((r) => {
-    const key = titleKey(r.title);
+    const key = r.title.trim().toLowerCase();
     if (!key) return;
     if (!byTitle.has(key)) byTitle.set(key, []);
     byTitle.get(key).push(r);
   });
   const dupTitles = [...byTitle.values()].filter((g) => g.length > 1 && new Set(g.map((r) => r.id)).size > 1);
   if (dupTitles.length) {
-    add('med', '같은 제목이 다른 번호로', `${dupTitles.length}건 — 표기만 다른 같은 계열이거나 실제 중복입니다.`,
+    add('med', '같은 제목이 다른 번호로', `${dupTitles.length}건 — 제목이 완전히 같은 행이 서로 다른 번호로 들어 있습니다.`,
       dupTitles.flatMap((g) => g.map((r) => r.row)).slice(0, 20));
   }
 
@@ -266,18 +266,18 @@ export function auditInventory(table, mapping, options = {}) {
   const future = parsed.filter((r) => r.span.flag === 'future').map((r) => r.row);
   const openEnd = parsed.filter((r) => r.span.flag === 'open').map((r) => r.row);
   const unparsedSpan = parsed.filter((r) => r.span.flag === 'unparsed').map((r) => r.row);
-  if (reversed.length) add('med', '끝 연도가 시작보다 앞', `${reversed.length}행 — 원문 표기를 확인하세요.`, reversed.slice(0, 20));
-  if (future.length) add('med', '기준 연도 이후', `${future.length}행 — 아직 생산되지 않은 연도입니다.`, future.slice(0, 20));
-  if (openEnd.length) add('low', '끝이 열린 기간', `${openEnd.length}행 — 「1958~」 형태. 연대 분포에서 시작 연도로만 셉니다.`, openEnd.slice(0, 20));
-  if (unparsedSpan.length) add('low', '기간을 읽지 못한 행', `${unparsedSpan.length}행`, unparsedSpan.slice(0, 20));
+  if (reversed.length) add('med', '끝 연도가 시작보다 앞', `${reversed.length}개 행 — 원문 표기를 확인하세요.`, reversed.slice(0, 20));
+  if (future.length) add('med', '기준 연도 이후', `${future.length}개 행 — 아직 생산되지 않은 연도입니다.`, future.slice(0, 20));
+  if (openEnd.length) add('low', '끝이 열린 기간', `${openEnd.length}개 행 — 「1958~」 형태. 연대 분포에서 시작 연도로만 셉니다.`, openEnd.slice(0, 20));
+  if (unparsedSpan.length) add('low', '기간을 읽지 못한 행', `${unparsedSpan.length}개 행`, unparsedSpan.slice(0, 20));
 
   /* 6. 수량 표기 */
   const rangeCounts = parsed.filter((r) => r.count.flag === 'range');
   const approxCounts = parsed.filter((r) => r.count.approx);
   const unparsedCounts = parsed.filter((r) => r.count.flag === 'unparsed');
-  if (rangeCounts.length) add('info', '범위로 적힌 수량', `${rangeCounts.length}행 — 「1~86」처럼 범위면 큰 값을 씁니다. 합계 대조에서 확인하세요.`, rangeCounts.map((r) => r.row).slice(0, 20));
-  if (approxCounts.length) add('info', '어림 수량', `${approxCounts.length}행 — 「약 40」 표기`, approxCounts.map((r) => r.row).slice(0, 20));
-  if (unparsedCounts.length) add('med', '수량 형식 이상', `${unparsedCounts.length}행 — 숫자가 아닌 표기`, unparsedCounts.map((r) => r.row).slice(0, 20));
+  if (rangeCounts.length) add('info', '범위로 적힌 수량', `${rangeCounts.length}개 행 — 「1~86」처럼 범위면 큰 값을 씁니다. 합계 대조에서 확인하세요.`, rangeCounts.map((r) => r.row).slice(0, 20));
+  if (approxCounts.length) add('info', '어림 수량', `${approxCounts.length}개 행 — 「약 40」 표기`, approxCounts.map((r) => r.row).slice(0, 20));
+  if (unparsedCounts.length) add('med', '수량 형식 이상', `${unparsedCounts.length}개 행 — 숫자가 아닌 표기`, unparsedCounts.map((r) => r.row).slice(0, 20));
 
   /* 7. 합계 */
   const sumCount = parsed.reduce((n, r) => n + (r.count.value || 0), 0);
@@ -313,7 +313,7 @@ export function auditInventory(table, mapping, options = {}) {
     const iqr = q3 - q1;
     const hi = q3 + 3 * iqr;
     outliers = parsed.filter((r) => typeof r.count.value === 'number' && r.count.value > hi).map((r) => ({ row: r.row, title: r.title, value: r.count.value, threshold: hi }));
-    if (outliers.length) add('info', '수량이 유난히 큰 행', `${outliers.length}행 — 상한 ${fmt(Math.round(hi))} 초과. 계열 분리 여부를 확인하세요.`, outliers.map((o) => o.row));
+    if (outliers.length) add('info', '수량이 유난히 큰 행', `${outliers.length}개 행 — 상한 ${fmt(Math.round(hi))} 초과. 계열 분리 여부를 확인하세요.`, outliers.map((o) => o.row));
   }
 
   /* 9. 식별번호 형식 */

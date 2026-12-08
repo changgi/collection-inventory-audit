@@ -48,7 +48,7 @@ def main() -> int:
         page.wait_for_function("document.querySelector('#inv-input').value.includes('HB-SR02')", timeout=20000)
         page.wait_for_timeout(700)
         check("라이브 결함 표 차이 −2", page.inner_text("#kpi-diff") == "-2", page.inner_text("#kpi-diff"))
-        check("라이브 확인 항목 10", page.inner_text("#kpi-findings") == "10", page.inner_text("#kpi-findings"))
+        check("라이브 확인 항목 9", page.inner_text("#kpi-findings") == "9", page.inner_text("#kpi-findings"))
         check("라이브 넘침 0 (1920)", page.evaluate("document.documentElement.scrollWidth") <= 1920)
         check("라이브 허브 내비", page.evaluate("!!window.__hubNavLoaded || !!document.querySelector('script[src*=\"hub-nav\"]')"))
         page.screenshot(path=str(SHOTS / "live-result-1920.png"))

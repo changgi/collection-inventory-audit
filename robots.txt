@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://changgi.github.io/collection-inventory-audit/sitemap.xml

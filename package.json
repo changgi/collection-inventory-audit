@@ -1,0 +1,17 @@
+{
+  "name": "collection-inventory-audit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "소장현황 구성표 진단 — 합계 재계산·표기 편차·중복·기간 이상",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run --pool=forks",
+    "test:watch": "vitest",
+    "e2e": "python3 scripts/e2e_check.py",
+    "check": "python3 harness/check.py"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}

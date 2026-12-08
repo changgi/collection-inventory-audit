@@ -1,0 +1,14 @@
+{
+  "name": "Inventory Audit — 소장현황 대장 진단",
+  "short_name": "Inventory Audit",
+  "description": "소장현황 구성표의 합계 재계산·표기 편차·중복·기간 이상 점검",
+  "lang": "ko",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fa",
+  "theme_color": "#173a68",
+  "icons": [
+    { "src": "assets/favicon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

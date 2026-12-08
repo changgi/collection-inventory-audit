@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Audit — 소장현황 대장 진단</title>
+<meta name="description" content="소장현황 구성표를 붙여넣으면 축별로 다시 더해 공표 총계와 대조하고, 표기 편차·중복·결측·기간 이상을 확인 목록으로 돌려줍니다. 표는 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/collection-inventory-audit/">
+<meta name="theme-color" content="#f6f7fa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Inventory Audit">
+<meta property="og:title" content="더한 값이 다르면, 목록이 먼저 말해줍니다">
+<meta property="og:description" content="구성표 재계산 · 합계 대조 · 표기 편차 · 중복 · 기간 이상. 붙여넣은 표에서 확인 목록을 만듭니다. 전송 0.">
+<meta property="og:url" content="https://changgi.github.io/collection-inventory-audit/">
+<meta property="og:image" content="https://changgi.github.io/collection-inventory-audit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Inventory Audit 화면 — 진단 점수와 확인 항목이 놓인 대장 점검표">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inventory Audit — 소장현황 대장 진단">
+<meta name="twitter:description" content="소장현황 구성표를 다시 더해 합계를 대조하고 표기·중복·기간 이상을 확인 목록으로 돌려줍니다.">
+<meta name="twitter:image" content="https://changgi.github.io/collection-inventory-audit/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<script src="i18n.js" data-base="ko" data-slot=".topbar__inner" defer></script>
+<style>
+  :focus-visible { outline: 2px solid #a8391c; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+</style>
+<script>
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#input">진단할 표로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Inventory Audit 홈">
+      <span class="brand__mark" aria-hidden="true">IA</span>
+      <span class="brand__name"><b>Inventory Audit</b><span>소장현황 대장 진단</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input">진단</a>
+      <a href="#result">결과</a>
+      <a href="#axis">축별 분포</a>
+      <a href="#method">규칙</a>
+      <a href="https://github.com/changgi/collection-inventory-audit">소스</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Collection inventory audit</p>
+      <h1 id="hero-title">더한 값이 다르면,<br><em>목록이 먼저</em> 말해줍니다</h1>
+      <p class="lede">소장현황 구성표를 붙여넣으면 축별로 다시 더해 공표 총계와 대조하고, 같은 대상의 다른 표기·중복·빈칸·기간 이상을 확인 목록으로 돌려줍니다. 확인은 사람이, 계산은 도구가.</p>
+      <div class="cta-row">
+        <button class="btn" id="load-seoul" type="button">공개 55계열로 체험하기</button>
+        <a class="btn ghost" href="#input">내 표 넣기</a>
+      </div>
+      <ul class="proof">
+        <li><b>7종</b><span>자동 점검 항목</span></li>
+        <li><b>0 전송</b><span>표가 브라우저를 떠나지 않음</span></li>
+        <li><b>합계</b><span>축별 재계산 · 공표 총계 대조</span></li>
+      </ul>
+    </div>
+
+    <aside class="specimen" aria-label="진단 결과 예시">
+      <div class="specimen__head">
+        <b>진단 결과</b>
+        <span>합성 예시 · 12행</span>
+      </div>
+      <div class="specimen__body">
+        <div style="display:flex;gap:18px;align-items:flex-end;margin-bottom:10px">
+          <div style="font:700 52px/1 var(--serif);color:var(--rust)">64</div>
+          <div style="padding-bottom:8px">
+            <div class="badge high" style="min-height:22px">높음 3</div>
+            <div class="badge med" style="min-height:22px;margin-top:4px">중간 4</div>
+          </div>
+        </div>
+        <table>
+          <tbody>
+            <tr><td><span class="badge high">높음</span></td><td>수량 합계 불일치 — 1,140 vs 1,142 (차이 −2)</td></tr>
+            <tr><td><span class="badge high">높음</span></td><td>식별번호 중복 — HB-SR02 두 번</td></tr>
+            <tr><td><span class="badge med">중간</span></td><td>같은 대상의 다른 표기 — 문화·체육·관광 / 문화.체육.관광</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot">
+        <span>2행 · 3행 확인</span>
+        <span><b>−2</b> 합계 차이</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="block" id="input" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">01 — 입력</span>
+      <h2 id="input-title">구성표를 그대로 붙여넣으세요</h2>
+      <p>엑셀에서 셀 범위를 복사하거나 CSV를 열면 열 이름으로 의미를 알아봅니다. 공표 총계를 적어 두면 행 합계와 바로 대조합니다.</p>
+    </div>
+
+    <div class="tool-grid">
+      <div class="pane">
+        <div class="pane__head">
+          <h3>소장현황 구성표</h3>
+          <span class="tag">CSV · TSV · 머리글 필수</span>
+        </div>
+        <label class="visually-hidden" for="inv-input">진단할 소장현황 표</label>
+        <textarea id="inv-input" spellcheck="false" placeholder="분류,시리즈ID,시리즈 제목,연도,기록건,사진&#10;공공행정,HB-SR01,공공행정 : 시정 주요 회의,1958~1989,120,1200"></textarea>
+        <div class="pane__foot">
+          <label class="btn ghost small file-btn">파일 선택
+            <input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain">
+          </label>
+          <button class="btn ghost small" id="load-broken" type="button">합성 결함 표</button>
+          <button class="btn ghost small" id="clear-table" type="button">비우기</button>
+          <span>붙여넣은 글자는 서버로 가지 않습니다.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="declared">
+      <label>공표 총계(기록건) <input id="declared-count" inputmode="numeric" placeholder="9,263"></label>
+      <label>공표 총계(사진) <input id="declared-extra" inputmode="numeric" placeholder="98,777"></label>
+      <span class="detected" id="column-note">열을 읽으면 자동으로 알아봅니다.</span>
+    </div>
+
+    <details class="columns">
+      <summary>열 직접 지정</summary>
+      <div class="col-grid" id="col-grid">
+        <label>분류 <select id="col-category"></select></label>
+        <label>시리즈 ID <select id="col-id"></select></label>
+        <label>제목 <select id="col-title"></select></label>
+        <label>연도 <select id="col-span"></select></label>
+        <label>기록건 <select id="col-count"></select></label>
+        <label>사진·부가 수량 <select id="col-extra"></select></label>
+        <label>비고 <select id="col-note"></select></label>
+      </div>
+    </details>
+
+    <div class="run-row">
+      <button class="btn" id="run-audit" type="button">진단하기</button>
+      <span class="run-note" id="audit-note" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="result" aria-labelledby="result-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">02 — 결과</span>
+      <h2 id="result-title">확인할 것만 모았습니다</h2>
+      <p>점수는 참고값입니다. 높은 항목부터 원문 표기를 확인하세요. 판정할 수 없는 것은 「참고」로만 남깁니다.</p>
+    </div>
+
+    <div class="scoreboard">
+      <figure class="score" style="margin:0">
+        <div class="score__num" id="score">—</div>
+        <div class="score__grade"><span class="badge ok" id="grade">대기</span> <span>진단 점수</span></div>
+        <div class="score__bar"><i id="score-bar" style="width:0%"></i></div>
+        <figcaption id="score-note">표를 넣고 진단하면 점수와 등급이 나옵니다.</figcaption>
+      </figure>
+      <div>
+        <div class="kpis">
+          <div class="kpi"><b id="kpi-rows">0</b><span>행</span></div>
+          <div class="kpi accent"><b id="kpi-count">0</b><span>기록건 합계</span></div>
+          <div class="kpi warn"><b id="kpi-diff">—</b><span>공표 총계와 차이</span></div>
+          <div class="kpi"><b id="kpi-findings">0</b><span>확인 항목</span></div>
+        </div>
+        <div class="tally">
+          <div class="card high"><b id="t-high">0</b><span>높음</span></div>
+          <div class="card med"><b id="t-med">0</b><span>중간</span></div>
+          <div class="card low"><b id="t-low">0</b><span>낮음</span></div>
+          <div class="card info"><b id="t-info">0</b><span>참고</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tablebar">
+      <div class="chips" role="group" aria-label="수준 필터">
+        <button class="chip" type="button" data-level="all" aria-pressed="true">전체 <b id="c-all">0</b></button>
+        <button class="chip" type="button" data-level="high" aria-pressed="false">높음 <b id="c-high">0</b></button>
+        <button class="chip" type="button" data-level="med" aria-pressed="false">중간 <b id="c-med">0</b></button>
+        <button class="chip" type="button" data-level="low" aria-pressed="false">낮음·참고 <b id="c-low">0</b></button>
+      </div>
+      <label class="search">항목 찾기
+        <input type="search" id="find-search" placeholder="합계" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="findings" id="findings">
+      <div class="finding info"><span class="badge info">대기</span><div><h3>아직 진단하지 않았습니다</h3><p>샘플을 불러오거나 표를 붙여넣고 「진단하기」를 누르세요.</p></div></div>
+    </div>
+
+    <div class="export-grid" style="margin-top:22px">
+      <button class="exp" id="exp-csv" type="button"><b>확인 목록 CSV</b><span>항목·내용·해당 행</span><code>.csv · UTF-8 BOM</code></button>
+      <button class="exp" id="exp-md" type="button"><b>진단 조서 Markdown</b><span>합계·분포·발견 항목</span><code>.md</code></button>
+      <button class="exp" id="exp-summary" type="button"><b>요약 복사</b><span>보고에 붙일 4줄</span><code>text</code></button>
+      <button class="exp" id="exp-print" type="button"><b>인쇄 / PDF</b><span>결과만 인쇄</span><code>print</code></button>
+    </div>
+    <p class="run-note" id="export-note" role="status" aria-live="polite" style="margin-top:10px"></p>
+  </div>
+</section>
+
+<section class="block" id="axis" aria-labelledby="axis-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">03 — 축별 분포</span>
+      <h2 id="axis-title">어디에 몰려 있는가</h2>
+      <p>분류별로 다시 더한 값입니다. 합계가 맞아도 한 축에 지나치게 몰려 있으면 목록의 균형을 따로 봐야 합니다.</p>
+    </div>
+
+    <div class="scroll">
+      <table class="data">
+        <caption class="visually-hidden">분류별 계열 수·기록건·사진 수와 비중</caption>
+        <thead>
+          <tr><th scope="col">분류</th><th scope="col">계열</th><th scope="col" class="right">기록건</th><th scope="col" class="right">사진</th><th scope="col">비중</th></tr>
+        </thead>
+        <tbody id="axis-body">
+          <tr><td colspan="5" class="empty">진단하면 분류별 분포가 여기에 나옵니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="variant-box" hidden>
+      <div class="sec-head" style="margin-top:30px">
+        <h2 style="font-size:21px">같은 대상, 다른 표기</h2>
+        <p>가운뎃점·띄어쓰기·괄호 주석만 다른 제목입니다. 검색과 통계에서 따로 잡히므로 한 가지로 맞추는 것이 좋습니다.</p>
+      </div>
+      <div class="variants" id="variants"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="method" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">04 — 규칙</span>
+      <h2 id="method-title">무엇을 다시 더하고, 무엇은 단정하지 않는가</h2>
+      <p>기계가 확정할 수 있는 것만 판정합니다. 표기 관행처럼 사람이 정할 일은 「확인」으로 남깁니다.</p>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">CHECK 1</span>
+        <h3>합계 재계산</h3>
+        <p>행의 수량을 모두 더해 공표 총계와 비교합니다. 「1~86」은 86으로, 「약 150」은 150으로 읽고, 읽지 못한 값은 합계에서 빼되 따로 표시합니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">CHECK 2</span>
+        <h3>표기 편차</h3>
+        <p>공백·가운뎃점·괄호 주석을 걷어낸 키로 제목을 묶습니다. 같은 키에 다른 제목이 둘 이상이면 「같은 대상의 다른 표기」로 올립니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">CHECK 3</span>
+        <h3>기간·중복</h3>
+        <p>끝 연도가 시작보다 앞서거나 기준 연도 뒤면 표시합니다. 같은 식별번호가 두 번 나오면 합계가 두 번 더해졌을 수 있으므로 가장 먼저 확인할 항목으로 둡니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#173a68" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <p>소장현황에는 비공개 기록의 제목이 들어갈 수 있습니다. 이 도구는 파일을 올리지 않고, 붙여넣은 글자를 네트워크로 보내지 않으며, 결과도 내보내기 전까지 이 탭에만 둡니다.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Inventory Audit</strong>
+        <p>소장현황 구성표의 합계 재계산·표기 편차·중복·기간 이상을 브라우저 안에서 점검합니다. 자동 판정은 원문 대조를 대신하지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/collection-inventory-audit">GitHub 저장소</a>
+        <a href="https://github.com/changgi/collection-inventory-audit/blob/main/README.md">사용 안내</a>
+        <a href="https://github.com/changgi/collection-inventory-audit/blob/main/LICENSE">MIT 라이선스</a>
+        <a href="#method">점검 규칙</a>
+        <a href="https://changgi.archives.ai.kr/">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · 개인정보 처리 없음(no server)</span>
+      <span>버전 <code>v1.0.0</code> · 외부 CDN 0 · 정적 페이지</span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#fbe7e1;color:#7d2f10">이 도구는 브라우저에서 표를 계산합니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script src="https://changgi.archives.ai.kr/hub/hub-nav.js" data-group="g4" defer></script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

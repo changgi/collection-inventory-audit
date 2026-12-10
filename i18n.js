@@ -163,7 +163,19 @@
 "확인 목록 CSV": "Checklist CSV",
 "확인 목록 CSV를 내려받았습니다(UTF-8 BOM).": "Checklist CSV downloaded (UTF-8 BOM).",
 "확인 항목": "items to check",
-"확인할 것만 모았습니다": "Only what needs checking"
+"확인할 것만 모았습니다": "Only what needs checking",
+"없음": "none",
+"제목": "title",
+"수량": "count",
+"연도": "year",
+"분류": "category",
+"해당하는 항목이 없습니다": "Nothing to show",
+"확인 항목 없음": "nothing to check",
+"· 제목": "· title",
+"· 수량": "· count",
+"· 연도": "· year",
+"시리즈 제목": "Series title",
+"시리즈ID": "Series ID"
 };
   var RULES = [["(\\d+)행을 다시 더해 확인 항목 (\\d+)개를 찾았습니다\\.", "g", "Recounted $1 rows · $2 items to check"], ["합계 차이 ([+\\-]?[\\d,]+)\\.", "g", "Total difference $1."], ["높은 항목 (\\d+) · 중간 (\\d+) — 위에서부터 원문을 확인하세요\\.", "g", "$1 high · $2 medium — check the originals from the top."], ["(\\d+)개 행 — 제목이 없으면 축별 합계에서 빠집니다\\.", "g", "Rows affected: $1 — without a title they drop out of every subtotal."], ["(\\d+)개 행 — 빈칸·「-」·글자 표기\\. 합계 대조에서 제외됩니다\\.", "g", "Rows affected: $1 — blank, dash or text. Left out of the total check."], ["(\\d+)개 행 — 축별 분포의 「미분류」로 셉니다\\.", "g", "Rows affected: $1 — counted as “uncategorised”."], ["번호 (\\d+)개가 두 번 이상 나옵니다 — 같은 계열을 두 번 세었는지 확인하세요\\.", "g", "Repeated numbers: $1 — check whether a series was counted twice."], ["(\\d+)건 — 제목이 완전히 같은 행이 서로 다른 번호로 들어 있습니다\\.", "g", "Rows affected: $1 — the same title sits under different numbers."], ["(\\d+)묶음 — 가운뎃점·띄어쓰기·괄호 주석만 다른 제목입니다\\. 검색·통계에서 따로 잡힙니다\\.", "g", "Groups: $1 — titles differing only in dots, spacing or bracketed notes."], ["(\\d+)쌍 — 오타·약어일 수 있습니다\\.", "g", "Pairs: $1 — possibly typos or abbreviations."], ["(\\d+)개 행 — 원문 표기를 확인하세요\\.", "g", "Rows affected: $1 — check the text as written."], ["(\\d+)개 행 — 아직 생산되지 않은 연도입니다\\.", "g", "Rows affected: $1 — a year that has not happened yet."], ["(\\d+)개 행 — 「1958~」 형태\\. 연대 분포에서 시작 연도로만 셉니다\\.", "g", "Rows affected: $1 — an open end (1958~), counted by its start year only."], ["(\\d+)개 행 — 「1~86」처럼 범위면 큰 값을 씁니다\\. 합계 대조에서 확인하세요\\.", "g", "Rows affected: $1 — a range like 1~86 uses the larger value."], ["(\\d+)개 행 — 「약 40」 표기", "g", "Rows affected: $1 — “about 40” style"], ["(\\d+)개 행 — 숫자가 아닌 표기", "g", "Rows affected: $1 — not a number"], ["행 합계 ([\\d,]+) vs 공표 총계 ([\\d,]+) — 차이 ([+\\-−]?[\\d,]+)\\.", "g", "Row sum $1 vs published total $2 — difference $3."], ["(\\d+)개 행 — 상한 ([\\d,]+) 초과\\. 계열 분리 여부를 확인하세요\\.", "g", "Rows affected: $1 — above the upper bound $2."], ["(\\d+)가지 형식 — 가장 적은 형식 「([^」]*)」 (\\d+)건\\.", "g", "Formats: $1 — the rarest is “$2” with $3 items."], ["(\\d+)행", "g", "Row $1"]];
   var TITLE_EN = "Inventory Audit — collection inventory check";
